@@ -40,3 +40,11 @@ def test_claim_max_limit(db):
         assert service.claim(db, i + 1, "王小明")["ok"] is expected_ok
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# 測試描述超過 50 字上限時登記應失敗（抓 P-S2：上限被改成 60 字時會 FAIL）
+def test_report_found_description_exceeds_50_chars(db):
+    assert service.report_found(db, "雨傘", "圖書館", "a" * 51)["ok"] is False
+
+
+# 測試登記不在允許清單內的地點時應失敗（抓 P-S3：只檢查 None 時會 FAIL）
+def test_report_found_location_not_in_list(db):
+    assert service.report_found(db, "雨傘", "月球")["ok"] is False
