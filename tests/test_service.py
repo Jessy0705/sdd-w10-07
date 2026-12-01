@@ -4,7 +4,7 @@
 提示：service 的每個函式都回傳 {"ok": ..., "message": ..., "data": ...}，大多只要檢查 ["ok"]。
 """
 import pytest
-
+from config import MAX_CLAIMS_PER_PERSON
 import service
 
 
@@ -22,6 +22,21 @@ def test_claim(sample_db, item_id, claimer, expected_ok):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+def test_search_not_found(sample_db):
+    result = service.search(sample_db, "鑰匙", "操場")
+    assert result["ok"] is True
+    assert result["data"]["items"] == []
 
+
+def test_claim_already_claimed(sample_db):
+    assert service.claim(sample_db, 1, "王小明")["ok"] is True
+    assert service.claim(sample_db, 1, "李大華")["ok"] is False
+
+
+def test_claim_max_limit(db):
+    for i in range(MAX_CLAIMS_PER_PERSON + 1):
+        service.report_found(db, "雨傘", "圖書館", f"測試物品 {i + 1}")
+        expected_ok = (i + 1) <= MAX_CLAIMS_PER_PERSON
+        assert service.claim(db, i + 1, "王小明")["ok"] is expected_ok
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
