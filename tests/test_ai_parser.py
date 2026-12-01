@@ -79,3 +79,11 @@ def test_groq_ask_retries_until_max_limit(monkeypatch):
     assert result == "登記|雨傘|圖書館"
     assert len(calls) == 3
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+# 測試 P-A2：AI 回覆同一欄位出現兩個有效類別時，應只取最早出現的那一個
+@pytest.mark.parametrize("reply, user_text, expected_category", [
+    ("登記|水壺和雨傘|圖書館", "我在圖書館撿到水壺和雨傘", "水壺"),
+    ("查詢|耳機或鑰匙|教室", "我在教室掉了耳機或鑰匙", "耳機"),
+])
+def test_parse_reply_multiple_categories_takes_first(reply, user_text, expected_category):
+    result = ai_parser.parse_reply(reply, user_text)
+    assert result["category"] == expected_category
