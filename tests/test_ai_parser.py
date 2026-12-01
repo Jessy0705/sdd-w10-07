@@ -23,6 +23,59 @@ def test_parse_reply_fields(reply, user_text, field, expected):
 
 
 # ---------------- 第一輪：請從這裡開始加 ----------------
+@pytest.mark.parametrize("reply, user_text", [
+    ("", ""),
+    (None, ""),
+])
+def test_parse_reply_empty_input_returns_defaults(reply, user_text):
+    assert ai_parser.parse_reply(reply, user_text) == {
+        "action": "未知",
+        "category": "未知",
+        "location": "未知",
+        "item_id": None,
+    }
 
 
+@pytest.mark.parametrize("user_text, expected", [
+    ("請問有人撿到我的雨傘嗎？", "查詢|雨傘|未知"),
+    ("我在圖書館撿到水壺", "登記|水壺|圖書館"),
+    ("我要認領 2 號耳機", "認領|耳機|未知"),
+])
+def test_keyword_ask_action_priority(user_text, expected):
+    ask = ai_parser.make_keyword_ask()
+    assert ask(user_text) == expected
+
+
+def test_groq_ask_retries_until_max_limit(monkeypatch):
+    monkeypatch.setattr(ai_parser.time, "sleep", lambda _: None)
+    calls = []
+
+    class FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) <= 2:
+                raise RuntimeError("Error code: 429 - Rate limit exceeded")
+
+            class FakeMsg:
+                content = "登記|雨傘|圖書館"
+
+            class FakeChoice:
+                message = FakeMsg()
+
+            class FakeResp:
+                choices = [FakeChoice()]
+
+            return FakeResp()
+
+    class FakeChat:
+        completions = FakeCompletions()
+
+    class FakeClient:
+        chat = FakeChat()
+
+    ask = ai_parser.make_groq_ask(FakeClient(), model="fake-model", max_retries=2)
+    result = ask("我在圖書館撿到雨傘")
+
+    assert result == "登記|雨傘|圖書館"
+    assert len(calls) == 3
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
