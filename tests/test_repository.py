@@ -37,3 +37,38 @@ def test_mark_claimed(sample_db):
     assert item["status"] == "已認領"
 
 # ---------------- 第二輪：邊界與錯誤情況 ----------------
+def test_cannot_mark_claimed_twice(sample_db):
+    assert repository.mark_claimed(sample_db, 1, "王小明") is True
+    assert repository.mark_claimed(sample_db, 1, "李小華") is False
+
+
+def test_find_items_by_category_and_location(sample_db):
+    items = repository.find_items(sample_db, category="雨傘", location="圖書館")
+    assert [it["id"] for it in items] == [1]
+
+
+def test_find_items_excludes_claimed_items(sample_db):
+    assert repository.mark_claimed(sample_db, 1, "王小明") is True
+    ids = [it["id"] for it in repository.find_items(sample_db, category="雨傘")]
+    assert 1 not in ids
+    assert ids == [3]
+
+
+def test_count_claimed_by(sample_db):
+    assert repository.count_claimed_by(sample_db, "王小明") == 0
+    assert repository.count_claimed_by(sample_db, "沒認領過的人") == 0
+    assert repository.mark_claimed(sample_db, 1, "王小明") is True
+    assert repository.count_claimed_by(sample_db, "王小明") == 1
+
+def test_stats_by_category(sample_db):
+    rows = repository.category_stats(sample_db)
+    by_category = {row["類別"]: row for row in rows}
+
+    assert "鑰匙" in by_category
+    assert by_category["鑰匙"]["總件數"] == 0
+    assert by_category["鑰匙"]["待認領"] == 0
+    assert by_category["鑰匙"]["已認領"] == 0
+
+    assert by_category["雨傘"]["總件數"] == 2
+    assert by_category["雨傘"]["待認領"] == 2
+    assert by_category["雨傘"]["已認領"] == 0
