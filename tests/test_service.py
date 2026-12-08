@@ -48,3 +48,7 @@ def test_report_found_description_exceeds_50_chars(db):
 # 測試登記不在允許清單內的地點時應失敗（抓 P-S3：只檢查 None 時會 FAIL）
 def test_report_found_location_not_in_list(db):
     assert service.report_found(db, "雨傘", "月球")["ok"] is False
+
+
+def test_w12_count_waiting(sample_db):
+    assert service.count_waiting(sample_db) == 3
