@@ -52,3 +52,10 @@ def test_report_found_location_not_in_list(db):
 
 def test_w12_count_waiting(sample_db):
     assert service.count_waiting(sample_db) == 3
+
+
+# ------------- W14 第一輪 -------------
+def test_w14_report_message_has_office_hours(db):
+    result = service.report_found(db, "雨傘", "圖書館")
+    assert result["ok"] is True
+    assert "9:00" in result["message"]
